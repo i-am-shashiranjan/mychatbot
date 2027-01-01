@@ -472,6 +472,22 @@
             font-weight: 700;
         }
 
+        /* Section headings in project answers ("The business problem", "My approach"...) */
+        .message-ai .message-content .answer-heading {
+            font-size: 16px;
+            font-weight: 800;
+            color: #7dd3fc;
+            margin: 16px 0 8px;
+            padding-left: 10px;
+            border-left: 3px solid var(--primary-light);
+            line-height: 1.35;
+            letter-spacing: 0.2px;
+        }
+
+        .message-ai .message-content .answer-heading:first-child {
+            margin-top: 2px;
+        }
+
         .message-ai .message-content ul,
         .message-ai .message-content ol {
             margin: 8px 0 10px 20px;
@@ -506,6 +522,87 @@
             color: var(--text-muted);
             padding: 0 4px;
             font-weight: 400;
+        }
+
+        /* ── SIMPLIFY / PARAPHRASE ── */
+        .msg-actions {
+            display: flex;
+            gap: 8px;
+            padding: 4px 0 0 4px;
+        }
+
+        .simplify-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--primary-light);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .simplify-btn:hover:not(:disabled) {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        .simplify-btn:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        .simple-box {
+            margin-top: 8px;
+            padding: 12px 14px;
+            background: rgba(124,58,237,0.08);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--primary);
+            border-radius: var(--radius-sm);
+            font-size: 13.5px;
+            line-height: 1.65;
+            color: var(--text-subtle);
+        }
+
+        .simple-box strong { color: var(--primary-light); }
+        .simple-box p:first-child { margin-top: 0; }
+        .simple-box ul { margin: 6px 0; padding-left: 18px; }
+
+        /* ── QUICK ASK CHIPS ── */
+        .quick-chips {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 10px 14px 2px;
+            background: var(--surface-2);
+            scrollbar-width: none;
+        }
+
+        .quick-chips::-webkit-scrollbar { display: none; }
+
+        .chip {
+            flex: 0 0 auto;
+            background: var(--surface-3);
+            border: 1px solid var(--border-soft);
+            color: var(--text-subtle);
+            font-size: 11.5px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: var(--transition);
+        }
+
+        .chip:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
         }
 
         /* ── INPUT AREA ── */
@@ -829,6 +926,18 @@
                 </div>
             </div>
 
+            <!-- Quick ask chips -->
+            <div class="quick-chips">
+                <button class="chip" data-ask="Tell me about yourself">Intro</button>
+                <button class="chip" data-ask="Explain your underwriting automation project end to end">Underwriting project</button>
+                <button class="chip" data-ask="Explain your Sales AI Assistant project end to end">Sales AI project</button>
+                <button class="chip" data-ask="Walk me through the RAG architecture and why you used a reranker">RAG + reranker</button>
+                <button class="chip" data-ask="Why did you use a multi-agent architecture instead of one prompt?">Why multi-agent</button>
+                <button class="chip" data-ask="How do you prevent hallucination in your production system?">Hallucination</button>
+                <button class="chip" data-ask="How do you keep the voice pipeline latency low?">Voice latency</button>
+                <button class="chip" data-ask="What is your expected salary and notice period?">Salary / notice</button>
+            </div>
+
             <!-- Text input -->
             <div class="text-input-container">
                 <input type="text" id="chatInput" placeholder="Ask something..." autocomplete="off">
@@ -988,6 +1097,10 @@
             safeText = safeText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
             // 4. Convert headings
+            // A line that is ONLY bold text ("**The business problem**") is a section
+            // heading in the project scripts: give it its own block and heading style.
+            safeText = safeText.replace(/^[ \t]*<strong>([^<\n]+)<\/strong>[ \t]*$/gm,
+                '\n\n<h4 class="answer-heading">$1</h4>\n\n');
             safeText = safeText.replace(/^###\s*(.*)$/gm, '<h3>$1</h3>');
             safeText = safeText.replace(/^##\s*(.*)$/gm, '<h3>$1</h3>');
             safeText = safeText.replace(/^#\s*(.*)$/gm, '<h3>$1</h3>');
@@ -997,7 +1110,9 @@
 
             // 6. Convert bullet lines
             safeText = safeText.replace(/(?:^|\n)[*-]\s+(.*)/g, '<li>$1</li>');
-            safeText = safeText.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+            // wrap each run of consecutive bullets in its own <ul>, so two lists in one
+            // answer stay two lists and the text between them stays normal paragraphs
+            safeText = safeText.replace(/(?:<li>.*?<\/li>)+/g, '\n\n<ul>$&</ul>\n\n');
 
             // 7. Convert line breaks into paragraphs
             const parts = safeText
@@ -1007,6 +1122,7 @@
                 .map(part => {
                     if (
                         part.startsWith('<h3>') ||
+                        part.startsWith('<h4') ||
                         part.startsWith('<ul>') ||
                         part.includes('__CODE_BLOCK_')
                     ) {
@@ -1047,6 +1163,76 @@
             }
             isTyping = false;
         }
+
+        // --- SIMPLIFY / PARAPHRASE AN ANSWER ---
+        // Adds a "Simple" button under an AI answer. Clicking it asks the backend to
+        // rewrite that same answer in very plain English, then shows it inline.
+        function attachSimplifyButton(bubbleWrap, question, answerText) {
+            if (!answerText || !answerText.trim()) return;
+
+            const actions = document.createElement('div');
+            actions.className = 'msg-actions';
+
+            const button = document.createElement('button');
+            button.className = 'simplify-btn';
+            button.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Simple';
+            actions.appendChild(button);
+            bubbleWrap.appendChild(actions);
+
+            let simpleBox = null;
+
+            button.addEventListener('click', async () => {
+                // Already generated once -> just toggle it open/closed
+                if (simpleBox) {
+                    const hidden = simpleBox.style.display === 'none';
+                    simpleBox.style.display = hidden ? 'block' : 'none';
+                    button.innerHTML = hidden
+                        ? '<i class="fas fa-eye-slash"></i> Hide simple'
+                        : '<i class="fas fa-wand-magic-sparkles"></i> Simple';
+                    return;
+                }
+
+                button.disabled = true;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Simplifying...';
+
+                try {
+                    const response = await fetch('/api/simplify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ question, answer: answerText })
+                    });
+
+                    if (!response.ok) throw new Error('Simplify request failed');
+
+                    const payload = await response.json();
+
+                    simpleBox = document.createElement('div');
+                    simpleBox.className = 'simple-box';
+                    simpleBox.innerHTML = formatMessage(payload.simplified);
+                    bubbleWrap.appendChild(simpleBox);
+
+                    button.innerHTML = '<i class="fas fa-eye-slash"></i> Hide simple';
+                } catch (error) {
+                    console.error(error);
+                    button.innerHTML = '<i class="fas fa-rotate-right"></i> Retry simple';
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        }
+
+        // --- LATENCY: keep the server's prompt cache warm, so the first word comes in ~1 s ---
+        function warmUp(reason) {
+            fetch('/api/warmup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason })
+            }).catch(() => {});
+        }
+        warmUp('page');
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') warmUp('tab');
+        });
 
         // --- FETCH API FOR AI RESPONSE ---
         async function fetchStreamedAnswer(question) {
@@ -1112,8 +1298,8 @@
 
                                 // ✅ Show formatted text while streaming
                                 currentStreamingBubble.innerHTML = formatMessage(fullRawText);
-
-                                chatMessages.scrollTop = chatMessages.scrollHeight;
+                                // No auto-scroll while the answer streams: the view stays put so
+                                // Shashi can read from the top while the rest arrives.
 
                                 // Force browser/mobile UI repaint
                                 await new Promise(requestAnimationFrame);
@@ -1132,9 +1318,10 @@
                 timeEl.textContent = getTime();
                 wrap.appendChild(timeEl);
 
+                attachSimplifyButton(wrap, question, fullRawText);
+
                 messages.push({ text: fullRawText, isUser: false });
                 updateStatus('Press microphone or spacebar to start recording');
-                chatMessages.scrollTop = chatMessages.scrollHeight;
 
             } catch (error) {
                 hideTypingIndicator();
@@ -1154,6 +1341,17 @@
             fetchStreamedAnswer(text);
         }
 
+        // --- QUICK ASK CHIPS ---
+        document.querySelectorAll('.chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const question = chip.dataset.ask;
+                addMessage(question, true);
+                updateStatus('Generating answer...');
+                showTypingIndicator();
+                fetchStreamedAnswer(question);
+            });
+        });
+
         sendButton.addEventListener('click', sendManualMessage);
         chatInput.addEventListener('keypress', (event) => {
             if (event.key === 'Enter') { event.preventDefault(); sendManualMessage(); }
@@ -1165,6 +1363,7 @@
             isProcessingToggle = true;
             try {
                 if (!isRecording) {
+                    warmUp('mic');   // warm while the interviewer is still speaking
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                     mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
                     audioChunks = [];
