@@ -2,107 +2,54 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#212121">
     <title>My Assistant</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Syne:wght@700;800&display=swap" rel="stylesheet">
     <style>
+        /* ChatGPT-style dark theme */
         :root {
-            --primary: #7c3aed;
-            --primary-dark: #5b21b6;
-            --primary-light: #a78bfa;
-            --primary-glow: rgba(124,58,237,0.35);
-
-            --danger: #ff3b30;
-            --success: #22c55e;
-
-            --text: #f1f5f9;
-            --text-muted: #64748b;
-            --text-subtle: #94a3b8;
-
-            --bg: #080810;
-            --surface: #0d0d1a;
-            --surface-2: #12121f;
-            --surface-3: #1a1a2e;
-
-            --border: rgba(124,58,237,0.15);
-            --border-soft: rgba(255,255,255,0.05);
-
-            --radius-sm: 12px;
-            --radius: 18px;
-            --radius-lg: 26px;
-            --radius-xl: 32px;
-
-            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            --transition-slow: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            --bg: #212121;            /* page */
+            --surface: #303030;       /* user bubble, composer */
+            --surface-hover: #3a3a3a;
+            --code-bg: #171717;
+            --text: #ececec;
+            --text-muted: #b4b4b4;
+            --text-subtle: #8f8f8f;
+            --border: rgba(255,255,255,0.10);
+            --heading: #7dd3fc;       /* section headings in answers (easy to scan) */
+            --keyword: #fde68a;       /* bold keywords in answers */
+            --danger: #ef4444;
+            --column: 768px;          /* reading column width, like ChatGPT */
+            --font: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
+        /* The app fills exactly the visible screen. 100dvh (not 100vh) leaves out the mobile
+           browser's address bar, and nothing is centred vertically, so there is no gap on top. */
+        html, body { height: 100%; }
         body {
-            font-family: 'DM Sans', sans-serif;
+            height: 100dvh;
+            overflow: hidden;
             background: var(--bg);
             color: var(--text);
-            min-height: 100vh;
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
+            font-family: var(--font);
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Ambient background */
-        body::before {
-            content: '';
-            position: fixed;
-            top: -30%;
-            left: -10%;
-            width: 60%;
-            height: 60%;
-            background: radial-gradient(ellipse, rgba(109,40,217,0.18) 0%, transparent 70%);
-            pointer-events: none;
-            z-index: 0;
-        }
-        body::after {
-            content: '';
-            position: fixed;
-            bottom: -20%;
-            right: -10%;
-            width: 50%;
-            height: 50%;
-            background: radial-gradient(ellipse, rgba(139,92,246,0.1) 0%, transparent 70%);
-            pointer-events: none;
-            z-index: 0;
-        }
-
         .container {
-            position: relative;
-            z-index: 1;
-            width: 100%;
-            max-width: 100vw;
             height: 100dvh;
-            background: var(--surface);
-            border-radius: 0;
-            overflow: hidden;
+            width: 100%;
             display: flex;
             flex-direction: column;
-            border: none;
+            background: var(--bg);
         }
 
-        @media (min-width: 768px) {
-            .container {
-                width: 95%;
-                max-width: 480px;
-                height: 92vh;
-                border-radius: var(--radius-xl);
-                border: 1px solid var(--border);
-                box-shadow:
-                    0 0 0 1px rgba(124,58,237,0.08),
-                    0 30px 80px rgba(0,0,0,0.8),
-                    0 0 60px rgba(109,40,217,0.12);
-            }
-        }
+        /* Keeps header, messages and composer in one centred column on wide screens */
+        .column-pad { padding-left: max(16px, calc((100% - var(--column)) / 2)); padding-right: max(16px, calc((100% - var(--column)) / 2)); }
+
+        .hidden { display: none !important; }
 
         /* ── WELCOME SCREEN ── */
         .welcome-screen {
@@ -111,764 +58,233 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            padding: 2.5rem;
             text-align: center;
-            position: relative;
-            background: radial-gradient(circle at 50% 35%, rgba(109,40,217,0.22) 0%, transparent 65%);
+            padding: 2rem;
+            gap: 14px;
         }
-
-        .welcome-orb {
-            width: 100px;
-            height: 100px;
+        .welcome-icon {
+            width: 56px; height: 56px;
             border-radius: 50%;
-            background: conic-gradient(from 0deg, #7c3aed, #a855f7, #6d28d9, #7c3aed);
-            position: relative;
-            margin-bottom: 2rem;
-            animation: orb-spin 6s linear infinite;
-            box-shadow: 0 0 60px rgba(124,58,237,0.5);
-        }
-
-        .welcome-orb::after {
-            content: '';
-            position: absolute;
-            inset: 6px;
-            border-radius: 50%;
-            background: var(--surface);
-        }
-
-        .welcome-orb-icon {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 2;
-            font-size: 32px;
-            color: var(--primary-light);
-        }
-
-        @keyframes orb-spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        .welcome-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(124,58,237,0.15);
-            border: 1px solid rgba(124,58,237,0.3);
-            border-radius: 100px;
-            padding: 5px 14px;
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--primary-light);
-            margin-bottom: 1.25rem;
-            opacity: 0;
-            animation: fadeSlideUp 0.6s ease 0.1s forwards;
-        }
-
-        .welcome-badge .dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--success);
-            animation: pulse-dot 2s infinite;
-        }
-
-        @keyframes pulse-dot {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(0.85); }
-        }
-
-        .product-name {
-            font-family: 'Syne', sans-serif;
-            font-size: 2.4rem;
-            font-weight: 800;
-            color: white;
-            line-height: 1.05;
-            margin-bottom: 0.5rem;
-            opacity: 0;
-            animation: fadeSlideUp 0.6s ease 0.2s forwards;
-        }
-
-        .product-name span {
-            background: linear-gradient(135deg, #a78bfa, #7c3aed);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .subtitle {
-            font-size: 0.95rem;
-            color: var(--text-subtle);
-            font-weight: 400;
-            margin-bottom: 0.75rem;
-            opacity: 0;
-            animation: fadeSlideUp 0.6s ease 0.3s forwards;
-        }
-
-        .product-description {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            max-width: 18rem;
-            margin: 0 auto 2rem;
-            line-height: 1.6;
-            opacity: 0;
-            animation: fadeSlideUp 0.6s ease 0.4s forwards;
-        }
-
-        .start-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.6rem;
-            background: linear-gradient(135deg, #7c3aed, #9333ea);
-            color: white;
-            padding: 0.85rem 2rem;
-            border-radius: 100px;
-            font-family: 'DM Sans', sans-serif;
-            font-weight: 600;
-            font-size: 0.95rem;
-            border: none;
-            cursor: pointer;
-            transition: var(--transition);
-            box-shadow: 0 0 30px rgba(124,58,237,0.4), 0 4px 20px rgba(0,0,0,0.4);
-            opacity: 0;
-            animation: fadeSlideUp 0.6s ease 0.5s forwards;
-        }
-
-        .start-btn:hover {
-            transform: translateY(-2px) scale(1.03);
-            box-shadow: 0 0 45px rgba(124,58,237,0.55), 0 8px 30px rgba(0,0,0,0.5);
-        }
-
-        .start-btn:active { transform: scale(0.98); }
-
-        @keyframes fadeSlideUp {
-            from { opacity: 0; transform: translateY(16px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* ── HEADER BAR ── */
-        .chat-header {
-            padding: 14px 18px;
-            background: rgba(13,13,26,0.8);
-            border-bottom: 1px solid var(--border-soft);
-            backdrop-filter: blur(20px);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-shrink: 0;
-        }
-
-        .header-avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: conic-gradient(from 0deg, #7c3aed, #a855f7, #7c3aed);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            position: relative;
-            animation: orb-spin 6s linear infinite;
-            flex-shrink: 0;
-        }
-
-        .header-avatar::after {
-            content: '';
-            position: absolute;
-            inset: 3px;
-            border-radius: 50%;
-            background: var(--surface);
-        }
-
-        .header-avatar-icon {
-            position: absolute;
-            z-index: 2;
-            font-size: 13px;
-            color: var(--primary-light);
-        }
-
-        .header-online-indicator {
-            position: absolute;
-            bottom: 1px;
-            right: 1px;
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: var(--success);
-            border: 2px solid var(--surface);
-            z-index: 3;
-        }
-
-        .header-info { flex: 1; }
-
-        .header-name {
-            font-family: 'Syne', sans-serif;
-            font-size: 0.9rem;
-            font-weight: 700;
-            color: white;
-            line-height: 1.2;
-        }
-
-        .header-status {
-            font-size: 11px;
-            color: var(--success);
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .header-status::before {
-            content: '';
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: var(--success);
-        }
-
-        /* ── CHAT MESSAGES ── */
-        .content {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            overflow: hidden;
-        }
-
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            background: transparent;
-            scroll-behavior: smooth;
-        }
-
-        .chat-messages::-webkit-scrollbar { width: 3px; }
-        .chat-messages::-webkit-scrollbar-thumb {
-            background: rgba(124,58,237,0.3);
-            border-radius: 10px;
-        }
-
-        /* Date divider */
-        .date-divider {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 4px 0;
-        }
-
-        .date-divider::before,
-        .date-divider::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--border-soft);
-        }
-
-        .date-divider span {
-            font-size: 10px;
-            color: var(--text-muted);
-            font-weight: 500;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-        }
-
-        /* Messages */
-        .message {
-            display: flex;
-            align-items: flex-end;
-            gap: 8px;
-            animation: msgIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
-        }
-
-        @keyframes msgIn {
-            from { opacity: 0; transform: translateY(12px) scale(0.95); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .message-user { justify-content: flex-end; }
-        .message-ai { justify-content: flex-start; }
-
-        /* Small AI avatar in messages */
-        .msg-avatar {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #7c3aed, #a855f7);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 11px;
-            color: white;
-            flex-shrink: 0;
-            margin-bottom: 2px;
-        }
-
-        .message-bubble-wrap {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            max-width: 78%;
-            min-width: 0;         /* ✅ prevents bubble from overflowing */
-            overflow: hidden;     /* ✅ clips content to bubble width */
-        }
-
-        .message-user .message-bubble-wrap { align-items: flex-end; }
-        .message-ai .message-bubble-wrap { align-items: flex-start; }
-
-        .message-content {
-            padding: 12px 16px;
-            border-radius: var(--radius);
-            font-size: 14.5px;
-            line-height: 1.55;
-            position: relative;
-        }
-
-        .message-user .message-content {
-            background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);
-            color: white;
-            border-bottom-right-radius: 5px;
-            box-shadow: 0 4px 20px rgba(124,58,237,0.3);
-        }
-
-        .message-ai .message-content {
-            background: var(--surface-3);
-            color: var(--text);
-            border: 1px solid var(--border-soft);
-            border-bottom-left-radius: 5px;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.3);
-            max-width: 100%;      /* ✅ stops content pushing bubble wider */
-            overflow: hidden; 
-        }
-
-        /* ✅ Better AI answer formatting */
-        .message-ai .message-content {
-            white-space: normal;
-        }
-
-        .message-ai .message-content p {
-            margin: 0 0 10px;
-        }
-
-        .message-ai .message-content p:last-child {
-            margin-bottom: 0;
-        }
-
-        .message-ai .message-content strong {
-            color: #fde68a; 
-            font-weight: 700;
-        }
-
-        .message-ai .message-content h3 {
-            font-size: 15.5px;
-            margin: 12px 0 8px;
-            color: #ffffff;
-            font-weight: 700;
-        }
-
-        /* Section headings in project answers ("The business problem", "My approach"...) */
-        .message-ai .message-content .answer-heading {
-            font-size: 16px;
-            font-weight: 800;
-            color: #7dd3fc;
-            margin: 16px 0 8px;
-            padding-left: 10px;
-            border-left: 3px solid var(--primary-light);
-            line-height: 1.35;
-            letter-spacing: 0.2px;
-        }
-
-        .message-ai .message-content .answer-heading:first-child {
-            margin-top: 2px;
-        }
-
-        .message-ai .message-content ul,
-        .message-ai .message-content ol {
-            margin: 8px 0 10px 20px;
-            padding-left: 10px;
-        }
-
-        .message-ai .message-content li {
-            margin-bottom: 6px;
-            line-height: 1.55;
-        }
-
-        .message-ai .message-content .answer-section {
-            margin-bottom: 12px;
-        }
-
-        .message-ai .message-content .answer-title {
-            font-weight: 700;
-            color: #ffffff;
-            margin-bottom: 6px;
-        }
-
-        .message-ai .message-content .highlight-box {
-            background: rgba(124, 58, 237, 0.12);
-            border-left: 3px solid var(--primary-light);
-            padding: 8px 10px;
-            border-radius: 10px;
-            margin: 10px 0;
-        }
-
-        .msg-time {
-            font-size: 10px;
-            color: var(--text-muted);
-            padding: 0 4px;
-            font-weight: 400;
-        }
-
-        /* ── SIMPLIFY / PARAPHRASE ── */
-        .msg-actions {
-            display: flex;
-            gap: 8px;
-            padding: 4px 0 0 4px;
-        }
-
-        .simplify-btn {
-            background: transparent;
             border: 1px solid var(--border);
-            color: var(--primary-light);
-            font-size: 11px;
-            font-weight: 500;
-            padding: 4px 10px;
-            border-radius: 999px;
-            cursor: pointer;
-            transition: var(--transition);
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; color: var(--text);
         }
-
-        .simplify-btn:hover:not(:disabled) {
-            background: var(--primary);
-            border-color: var(--primary);
-            color: #fff;
+        .product-name { font-size: 1.75rem; font-weight: 600; color: #fff; }
+        .product-description { font-size: 0.95rem; color: var(--text-muted); max-width: 22rem; line-height: 1.55; }
+        .start-btn {
+            margin-top: 8px;
+            display: inline-flex; align-items: center; gap: 8px;
+            background: #fff; color: #000;
+            border: none; border-radius: 999px;
+            padding: 11px 22px;
+            font-family: var(--font); font-size: 0.95rem; font-weight: 600;
+            cursor: pointer; transition: background 0.2s;
         }
+        .start-btn:hover { background: #e5e5e5; }
 
-        .simplify-btn:disabled {
-            opacity: 0.5;
-            cursor: default;
+        /* ── APP ── */
+        .content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+        /* ── HEADER ── */
+        .chat-header {
+            flex-shrink: 0;
+            height: 52px;
+            display: flex; align-items: center; justify-content: space-between;
+            padding-top: env(safe-area-inset-top);
+            background: var(--bg);
         }
+        .header-name { font-size: 1.05rem; font-weight: 600; color: var(--text); }
+        .header-status { font-size: 11px; color: var(--text-subtle); display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+        .header-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #10a37f; }
+        .icon-button {
+            width: 38px; height: 38px;
+            border: none; border-radius: 10px;
+            background: transparent; color: var(--text-muted);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 17px; transition: background 0.2s, color 0.2s;
+        }
+        .icon-button:hover { background: var(--surface); color: var(--text); }
 
+        /* ── MESSAGES ── */
+        .chat-messages {
+            flex: 1; min-height: 0;
+            overflow-y: auto;
+            padding-top: 12px; padding-bottom: 24px;
+            display: flex; flex-direction: column;
+            gap: 22px;
+        }
+        .chat-messages::-webkit-scrollbar { width: 6px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 10px; }
+        .date-divider { display: none; }
+
+        .message { display: flex; animation: msgIn 0.2s ease both; }
+        @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .message-user { justify-content: flex-end; }
+        .message-ai   { justify-content: flex-start; }
+        .msg-avatar { display: none; }   /* ChatGPT shows no avatars */
+
+        .message-bubble-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .message-user .message-bubble-wrap { align-items: flex-end; max-width: 80%; }
+        .message-ai   .message-bubble-wrap { align-items: stretch; width: 100%; }
+
+        .message-content { font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+        .message-user .message-content {
+            background: var(--surface);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 20px;
+            line-height: 1.5;
+        }
+        .message-ai .message-content { color: var(--text); white-space: normal; }
+
+        .message-ai .message-content p { margin: 0 0 14px; }
+        .message-ai .message-content p:last-child { margin-bottom: 0; }
+        .message-ai .message-content strong { color: var(--keyword); font-weight: 600; }
+        .message-ai .message-content h3 { font-size: 18px; font-weight: 600; color: #fff; margin: 20px 0 8px; }
+        .message-ai .message-content .answer-heading {
+            font-size: 17px; font-weight: 700;
+            color: var(--heading);
+            margin: 22px 0 8px;
+            line-height: 1.4;
+        }
+        .message-ai .message-content .answer-heading:first-child { margin-top: 0; }
+        .message-ai .message-content ul,
+        .message-ai .message-content ol { margin: 4px 0 14px; padding-left: 24px; }
+        .message-ai .message-content li { margin-bottom: 6px; padding-left: 2px; }
+        .message-ai .message-content li::marker { color: var(--text-subtle); }
+
+        .msg-time { font-size: 11px; color: var(--text-subtle); }
+        .message-user .msg-time { padding-right: 6px; }
+
+        /* ── SIMPLIFY BUTTON + BOX ── */
+        .msg-actions { display: flex; gap: 6px; padding-top: 2px; }
+        .simplify-btn {
+            background: transparent; border: none;
+            color: var(--text-muted);
+            font-family: var(--font); font-size: 12.5px;
+            padding: 5px 8px; border-radius: 8px;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+            transition: background 0.2s, color 0.2s;
+        }
+        .simplify-btn:hover:not(:disabled) { background: var(--surface); color: var(--text); }
+        .simplify-btn:disabled { opacity: 0.5; cursor: default; }
         .simple-box {
             margin-top: 8px;
-            padding: 12px 14px;
-            background: rgba(124,58,237,0.08);
-            border: 1px solid var(--border);
-            border-left: 3px solid var(--primary);
-            border-radius: var(--radius-sm);
-            font-size: 13.5px;
-            line-height: 1.65;
-            color: var(--text-subtle);
+            padding: 12px 16px;
+            background: var(--surface);
+            border-radius: 14px;
+            font-size: 15px; line-height: 1.65;
+            color: var(--text);
         }
+        .simple-box strong { color: var(--keyword); font-weight: 600; }
+        .simple-box p { margin: 0 0 10px; }
+        .simple-box p:last-child { margin-bottom: 0; }
+        .simple-box ul { margin: 6px 0; padding-left: 20px; }
 
-        .simple-box strong { color: var(--primary-light); }
-        .simple-box p:first-child { margin-top: 0; }
-        .simple-box ul { margin: 6px 0; padding-left: 18px; }
+        /* ── TYPING INDICATOR (ChatGPT's pulsing dot) ── */
+        .loading-dots { display: inline-flex; align-items: center; height: 28px; }
+        .loading-dot { display: none; }
+        .loading-dot:first-child {
+            display: block; width: 12px; height: 12px; border-radius: 50%;
+            background: var(--text);
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%, 100% { transform: scale(0.75); opacity: 0.6; } 50% { transform: scale(1); opacity: 1; } }
 
-        /* ── QUICK ASK CHIPS ── */
+        /* ── BOTTOM: chips + composer ── */
+        .composer-area {
+            flex-shrink: 0;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+            background: var(--bg);
+        }
         .quick-chips {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            padding: 10px 14px 2px;
-            background: var(--surface-2);
-            scrollbar-width: none;
+            display: flex; gap: 8px;
+            overflow-x: auto; scrollbar-width: none;
+            padding: 4px 0 10px;
         }
-
         .quick-chips::-webkit-scrollbar { display: none; }
-
         .chip {
             flex: 0 0 auto;
-            background: var(--surface-3);
-            border: 1px solid var(--border-soft);
-            color: var(--text-subtle);
-            font-size: 11.5px;
-            font-weight: 500;
-            padding: 6px 12px;
-            border-radius: 999px;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: var(--transition);
-        }
-
-        .chip:hover {
-            background: var(--primary);
-            border-color: var(--primary);
-            color: #fff;
-        }
-
-        /* ── INPUT AREA ── */
-        .text-input-container {
-            padding: 12px 14px;
-            background: var(--surface-2);
-            border-top: 1px solid var(--border-soft);
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-
-        #chatInput {
-            flex: 1;
-            height: 48px;
-            border: 1px solid var(--border-soft);
-            outline: none;
-            background: var(--surface-3);
-            color: var(--text);
-            border-radius: 100px;
-            padding: 0 18px;
-            font-family: 'DM Sans', sans-serif;
-            font-size: 14px;
-            transition: var(--transition);
-        }
-
-        #chatInput::placeholder { color: var(--text-muted); }
-
-        #chatInput:focus {
-            border-color: rgba(124,58,237,0.5);
-            box-shadow: 0 0 0 3px rgba(124,58,237,0.12);
-            background: var(--surface-3);
-        }
-
-        .send-button {
-            width: 48px;
-            height: 48px;
-            border: none;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #7c3aed, #9333ea);
-            color: white;
-            cursor: pointer;
-            transition: var(--transition);
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            box-shadow: 0 4px 16px rgba(124,58,237,0.35);
-        }
-
-        .send-button:hover {
-            transform: scale(1.08);
-            box-shadow: 0 6px 24px rgba(124,58,237,0.5);
-        }
-
-        .send-button:active { transform: scale(0.95); }
-
-        /* ── CONTROLS ── */
-        .controls {
-            padding: 14px 16px max(18px, env(safe-area-inset-bottom));
-            background: var(--surface-2);
-            border-top: 1px solid var(--border-soft);
-        }
-
-        .control-buttons {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 20px;
-        }
-
-        /* Mic button */
-        .mic-button {
-            position: relative;
-            width: 72px;
-            height: 72px;
-            border-radius: 50%;
-            border: none;
-            background: var(--surface-3);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            transition: var(--transition);
-            overflow: hidden;
-        }
-
-        .mic-button::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            background: conic-gradient(from 0deg, #7c3aed, #a855f7, #6d28d9, #7c3aed);
-            animation: orb-spin 3s linear infinite;
-            opacity: 1;
-        }
-
-        .mic-button::after {
-            content: '';
-            position: absolute;
-            inset: 3px;
-            background: var(--surface-3);
-            border-radius: 50%;
-            z-index: 1;
-            transition: var(--transition);
-        }
-
-        .mic-button i {
-            position: relative;
-            z-index: 5;
-            color: var(--primary-light);
-            font-size: 24px;
-            transition: var(--transition);
-        }
-
-        .mic-button:hover::after {
-            background: #1e1e38;
-        }
-
-        .mic-button:hover i {
-            color: white;
-            transform: scale(1.1);
-        }
-
-        .mic-button.recording::before {
-            background: conic-gradient(from 0deg, #ef4444, #f97316, #ef4444);
-        }
-
-        .mic-button.recording::after {
-            background: #1f0a0a;
-        }
-
-        .mic-button.recording i {
-            color: #fca5a5;
-            animation: recordPulse 1s ease infinite;
-        }
-
-        @keyframes recordPulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.15); }
-        }
-
-        /* Ripple waves when recording */
-        .mic-button.recording::before {
-            animation: orb-spin 1.5s linear infinite;
-        }
-
-        /* Reset button */
-        .reset-button {
-            height: 40px;
-            width: 40px;
-            border-radius: 50%;
-            background: var(--surface-3);
-            border: 1px solid var(--border-soft);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: var(--transition);
-        }
-
-        .reset-button:hover {
-            background: rgba(239,68,68,0.12);
-            border-color: rgba(239,68,68,0.25);
-        }
-
-        .reset-button:hover i { color: #f87171; }
-        .reset-button i { font-size: 14px; color: var(--text-muted); transition: var(--transition); }
-
-        /* Status text */
-        .status-text {
-            font-size: 11.5px;
+            background: transparent;
+            border: 1px solid var(--border);
             color: var(--text-muted);
+            font-family: var(--font); font-size: 13px;
+            padding: 7px 13px; border-radius: 999px;
+            white-space: nowrap; cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .chip:hover { background: var(--surface); color: var(--text); }
+
+        .composer {
+            display: flex; align-items: center; gap: 6px;
+            background: var(--surface);
+            border-radius: 28px;
+            padding: 6px 6px 6px 18px;
+            box-shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 4px 16px rgba(0,0,0,0.25);
+        }
+        #chatInput {
+            flex: 1; min-width: 0;
+            height: 40px;
+            background: transparent; border: none; outline: none;
+            color: var(--text);
+            font-family: var(--font); font-size: 16px;   /* 16px stops iPhone zooming in */
+        }
+        #chatInput::placeholder { color: var(--text-subtle); }
+
+        .mic-button, .send-button {
+            width: 38px; height: 38px; flex-shrink: 0;
+            border: none; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 16px;
+            transition: background 0.2s, color 0.2s, transform 0.1s;
+        }
+        .mic-button { background: transparent; color: var(--text); }
+        .mic-button:hover { background: var(--surface-hover); }
+        .mic-button.recording { background: var(--danger); color: #fff; animation: rec 1.2s ease-in-out infinite; }
+        @keyframes rec { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); } 50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); } }
+        .send-button { background: #fff; color: #000; }
+        .send-button:hover { background: #d9d9d9; }
+        .send-button:active, .mic-button:active { transform: scale(0.94); }
+
+        .status-text {
+            font-size: 11.5px; color: var(--text-subtle);
             text-align: center;
-            margin-top: 10px;
-            letter-spacing: 0.02em;
-            transition: var(--transition);
+            padding-top: 8px;
         }
 
-        /* ── LOADING DOTS ── */
-        .loading-dots { display: inline-flex; align-items: center; gap: 4px; height: 20px; }
-        .loading-dot {
-            background-color: var(--primary-light);
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            animation: loading-bounce 1.4s infinite ease-in-out both;
-        }
-        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
-        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
-        .loading-dot:nth-child(3) { animation-delay: 0s; }
-        @keyframes loading-bounce {
-            0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
-            40% { transform: translateY(-6px); opacity: 1; }
-        }
-
-        .hidden { display: none !important; }
-
-        /* ── MOBILE ── */
-        @media (max-width: 480px) {
-            .product-name { font-size: 2rem; }
-            .mic-button { width: 64px; height: 64px; }
-            .mic-button i { font-size: 20px; }
-        }
-
-        /* ── CODE BLOCK (ChatGPT style) ── */
+        /* ── CODE BLOCKS ── */
         .code-block-wrapper {
-            background: #0d0d0d;
-            border-radius: 10px;
-            margin: 8px 0;
+            background: var(--code-bg);
+            border-radius: 12px;
+            margin: 10px 0 14px;
             overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.08);
             font-size: 13px;
         }
-
         .code-block-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #1e1e1e;
+            display: flex; align-items: center; justify-content: space-between;
+            background: #2f2f2f;
             padding: 7px 14px;
-            font-size: 12px;
-            color: #aaa;
-            font-family: 'DM Sans', sans-serif;
-            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-size: 12px; color: var(--text-muted);
+            font-family: var(--font);
         }
-
         .code-block-header .copy-btn {
-            background: none;
-            border: none;
-            color: #aaa;
-            cursor: pointer;
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            padding: 2px 6px;
-            border-radius: 5px;
-            transition: background 0.2s;
+            background: none; border: none; color: var(--text-muted);
+            cursor: pointer; font-size: 12px; font-family: var(--font);
+            display: flex; align-items: center; gap: 5px;
+            padding: 2px 6px; border-radius: 6px;
         }
-
-        .code-block-header .copy-btn:hover {
-            background: rgba(255,255,255,0.1);
-            color: #fff;
-        }
-
-        .code-block-wrapper pre {
-            margin: 0;
-            padding: 14px 16px;
-            overflow-x: auto;
-            background: #0d0d0d;
-            max-width: 100%;
-            box-sizing: border-box;
-        }
-
+        .code-block-header .copy-btn:hover { color: #fff; }
+        .code-block-wrapper pre { margin: 0; padding: 14px 16px; overflow-x: auto; max-width: 100%; }
         .code-block-wrapper code {
-            font-family: 'Courier New', Courier, monospace;
-            color: #e5e7eb;
-            white-space: pre;        /* keeps code formatting */
-            font-size: 12px;         /* slightly smaller to fit mobile */
-            line-height: 1.6;
-            display: block;
-            width: max-content;      /* lets code scroll internally */
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            color: #e5e7eb; white-space: pre; font-size: 13px; line-height: 1.6;
+            display: block; width: max-content;
         }
 
+        @media (max-width: 480px) {
+            .message-content { font-size: 15.5px; }
+            .chat-messages { gap: 18px; }
+        }
     </style>
 </head>
 <body>
@@ -876,21 +292,13 @@
 
         <!-- WELCOME SCREEN -->
         <div id="welcomeScreen" class="welcome-screen">
-            <div class="welcome-orb">
-                <span class="welcome-orb-icon"><i class="fas fa-microphone-lines"></i></span>
-            </div>
-            <div class="welcome-badge">
-                <span class="dot"></span>
-                AI Powered · Live
-            </div>
-            <h2 class="product-name">My<br><span>Assistant</span></h2>
-            <p class="subtitle">AI Meeting Copilot</p>
+            <div class="welcome-icon"><i class="fas fa-microphone-lines"></i></div>
+            <h2 class="product-name">My Assistant</h2>
             <p class="product-description">
-                Transcribes questions in real‑time and streams intelligent answers — silently, on your screen.
+                Transcribes questions in real time and streams answers on your screen.
             </p>
             <button class="start-btn" id="startApp">
-                <i class="fas fa-play"></i>
-                Launch Assistant
+                Launch Assistant <i class="fas fa-arrow-right"></i>
             </button>
         </div>
 
@@ -898,59 +306,51 @@
         <div id="appContent" class="content hidden">
 
             <!-- Header -->
-            <div class="chat-header">
-                <div class="header-avatar" style="position:relative;">
-                    <span class="header-avatar-icon"><i class="fas fa-robot"></i></span>
-                    <span class="header-online-indicator"></span>
-                </div>
-                <div class="header-info">
+            <div class="chat-header column-pad">
+                <div>
                     <div class="header-name">AI Assistant</div>
                     <div class="header-status">Online · Ready</div>
                 </div>
-                <button id="resetButton" class="reset-button" title="Reset conversation">
-                    <i class="fas fa-arrow-rotate-left"></i>
+                <button id="resetButton" class="icon-button" title="New chat (reset conversation)">
+                    <i class="fas fa-pen-to-square"></i>
                 </button>
             </div>
 
             <!-- Chat messages -->
-            <div class="chat-messages" id="chatMessages">
+            <div class="chat-messages column-pad" id="chatMessages">
                 <div class="date-divider"><span>Today</span></div>
                 <div class="message message-ai">
                     <div class="msg-avatar"><i class="fas fa-robot"></i></div>
                     <div class="message-bubble-wrap">
                         <div class="message-content">
-                            Hey! I'm your AI meeting assistant. Hit the mic button to record a question, or type one below — I'll answer instantly. 🎙️
+                            Hi! Press the mic (or Space) to record a question, or type one below.
                         </div>
                         <span class="msg-time" id="initTime"></span>
                     </div>
                 </div>
             </div>
 
-            <!-- Quick ask chips -->
-            <div class="quick-chips">
-                <button class="chip" data-ask="Tell me about yourself">Intro</button>
-                <button class="chip" data-ask="Explain your underwriting automation project end to end">Underwriting project</button>
-                <button class="chip" data-ask="Explain your Sales AI Assistant project end to end">Sales AI project</button>
-                <button class="chip" data-ask="Walk me through the RAG architecture and why you used a reranker">RAG + reranker</button>
-                <button class="chip" data-ask="Why did you use a multi-agent architecture instead of one prompt?">Why multi-agent</button>
-                <button class="chip" data-ask="How do you prevent hallucination in your production system?">Hallucination</button>
-                <button class="chip" data-ask="How do you keep the voice pipeline latency low?">Voice latency</button>
-                <button class="chip" data-ask="What is your expected salary and notice period?">Salary / notice</button>
-            </div>
+            <!-- Chips + composer -->
+            <div class="composer-area column-pad">
+                <div class="quick-chips">
 
-            <!-- Text input -->
-            <div class="text-input-container">
-                <input type="text" id="chatInput" placeholder="Ask something..." autocomplete="off">
-                <button id="sendButton" class="send-button">
-                    <i class="fas fa-paper-plane"></i>
-                </button>
-            </div>
-
-            <!-- Mic controls -->
-            <div class="controls">
-                <div class="control-buttons">
-                    <button id="micButton" class="mic-button" title="Hold to record">
+                    <button class="chip" data-ask="Tell me about yourself">Intro</button>
+                    <button class="chip" data-ask="Explain your underwriting automation project end to end">Underwriting project</button>
+                    <button class="chip" data-ask="Explain your Sales AI Assistant project end to end">Sales AI project</button>
+                    <button class="chip" data-ask="Walk me through the RAG architecture and why you used a reranker">RAG + reranker</button>
+                    <button class="chip" data-ask="Why did you use a multi-agent architecture instead of one prompt?">Why multi-agent</button>
+                    <button class="chip" data-ask="How do you prevent hallucination in your production system?">Hallucination</button>
+                    <button class="chip" data-ask="How do you keep the voice pipeline latency low?">Voice latency</button>
+                    <button class="chip" data-ask="What is your expected salary and notice period?">Salary / notice</button>
+            
+                </div>
+                <div class="composer">
+                    <input type="text" id="chatInput" placeholder="Ask anything" autocomplete="off">
+                    <button id="micButton" class="mic-button" title="Record (Space)">
                         <i class="fas fa-microphone"></i>
+                    </button>
+                    <button id="sendButton" class="send-button" title="Send">
+                        <i class="fas fa-arrow-up"></i>
                     </button>
                 </div>
                 <div id="statusText" class="status-text">Press microphone or spacebar to start recording</div>
